@@ -2,6 +2,16 @@
 
 Build and packaging nimble binary package for Windows, macOS and Linux.
 
+## Documentation
+
+Read the [NimPacker user guide](https://nimpacker.github.io/nimpacker/) for installation, command, configuration, and platform packaging documentation.
+
+To preview the guide locally, install [mdBook](https://rust-lang.github.io/mdBook/) and run:
+
+```sh
+mdbook serve docs
+```
+
 ## Usage
 
 ## Build
@@ -10,7 +20,7 @@ Build and packaging nimble binary package for Windows, macOS and Linux.
 
 on Windows will generate `.ico` and embedd into `.exe` via `rcedit`.
 
-on macOS will generate `.icns` and put into `.app` directory. Supports universal binaries for both Intel and Apple Silicon Macs with `--format universal`.
+on macOS will generate `.icns` and put into `.app` directory. Supports universal binaries for both Intel and Apple Silicon Macs with `--arch universal`.
 
 on Linux just binary.
 
@@ -24,7 +34,7 @@ Packaging nimble binary package into (`.exe`, `.dmg`, `.deb`)
 
 on Windows will generate installer exe via `Inno Setup`.
 
-on macOS will generate `.dmg` via `create-dmg`. Supports universal binaries with `--format universal` flag.
+on macOS will generate `.dmg` via `create-dmg`. Supports universal binaries with `--arch universal` flag.
 
 on Linux will generate `.deb` via `dpkg-dev` and `.AppImage` via `linuxdeployqt`.
 
@@ -82,8 +92,8 @@ example directory structure.
 For macOS, you can create universal binaries that work on both Intel and Apple Silicon Macs:
 
 ```bash
-nimpacker build --target macos --format universal --icon data/logo.png --release
-nimpacker pack --target macos --format universal --icon data/logo.png --release
+nimpacker build --target macos --arch universal --icon data/logo.png --release
+nimpacker pack --target macos --arch universal --icon data/logo.png --release
 ```
 
 This will build separate x86_64 and ARM64 binaries and combine them using `lipo` into a single universal binary.

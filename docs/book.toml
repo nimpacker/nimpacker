@@ -1,0 +1,16 @@
+[book]
+title = "NimPacker User Guide"
+authors = ["bung87"]
+description = "Build and package Nim applications for Windows, macOS, and Linux"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/nimpacker/nimpacker"
+edit-url-template = "https://github.com/nimpacker/nimpacker/edit/master/docs/{path}"
