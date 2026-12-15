@@ -20,7 +20,7 @@ else:
   import std/md5
 
 type
-  MyImage = ref Image[ColorRGBAU]
+  IconImage = tuple[size: int, image: Image[ColorRGBAU]]
 
 const DEBUG_OPTS = " --verbose --debug "
 const RELEASE_OPTS = " -d:release " # -d:noSignalHandler --exceptions:quirky
@@ -91,47 +91,119 @@ proc getAppDir(target: string, release: bool, name = ""): string =
     let resName = if name.len > 0: name else: pkgInfo.name
     result = result / resName & ".app"
 
-proc genImages[T](png: zopflipng.PNGResult[T], sizes: seq[int], useZopfli: bool = false): seq[ImageInfo] =
+proc loadIconImage(path: string): Image[ColorRGBAU] =
+  ## Load an icon PNG and report decode errors instead of returning a nil.
+  let res = zopflipng.loadPNG32(string, path)
+  if res.isErr:
+    quit("Error: failed to load icon '" & path & "': " & res.error)
+  let png = res.get()
+  if png.width <= 0 or png.height <= 0 or
+     png.data.len != png.width * png.height * 4:
+    quit("Error: invalid icon image '" & path & "'")
+  result = initImage[ColorRGBAU](png.width, png.height)
+  copyMem(result.data[0].unsafeAddr, png.data[0].unsafeAddr, png.data.len)
+
+proc resizeIconImages(img: Image[ColorRGBAU], sizes: seq[int]): seq[IconImage] =
+  var sortedSizes = sizes
+  sortedSizes.sort(SortOrder.Descending)
+  var prevImg = img
+  for size in sortedSizes:
+    let resized = prevImg.resizedHighQuality(size)
+    result.add((size, resized))
+    prevImg = resized
+  result.sort(proc (a, b: IconImage): int = cmp(a.size, b.size))
+
+proc genImages(img: Image[ColorRGBAU], sizes: seq[int], useZopfli: bool = false): seq[ImageInfo] =
   let tempDir = getTempDir()
   let id = $genOid()
 
-  # Sort sizes descending for processing (largest to smallest)
-  var sortedSizes = sizes
-  sortedSizes.sort(SortOrder.Descending)
-
-  result = @[]
-  var prevImg: Image[ColorRGBAU] = cast[MyImage](png)[]  # Start with original image
-
-  for size in sortedSizes:
-    let tmpName = tempDir & id & $size & ".png"
-    let optName = tempDir & id & $size & "opt" & ".png"
-
-    # Resize from previous image (cascading downscale)
-    let img2 = prevImg.resizedHighQuality(size)
+  for item in resizeIconImages(img, sizes):
+    let size = item.size
+    let img2 = item.image
+    let tmpName = tempDir / (id & $size & ".png")
+    let optName = tempDir / (id & $size & "opt.png")
     let ad = cast[ptr UnCheckedArray[byte]](img2.data[0].unsafeAddr)
-    discard zopflipng.savePNG32(tmpName, toOpenArray(ad, 0, img2.data.len * 4 -
-        1), img2.width, img2.height)
+    let saveRes = zopflipng.savePNG32(tmpName, toOpenArray(ad, 0,
+        img2.data.len * 4 - 1), img2.width, img2.height)
+    if saveRes.isErr:
+      quit("Error: failed to write icon image '" & tmpName & "': " & saveRes.error)
 
-    # Store result for this size
-    var info: ImageInfo
-    if not useZopfli:
-      info = ImageInfo(size: size, filePath: tmpName)
-    else:
+    var filePath = tmpName
+    if useZopfli:
       try:
         optimizePNG(tmpName, optName)
-        info = ImageInfo(size: size, filePath: optName)
-      except Exception as e:
+        if fileExists(optName):
+          filePath = optName
+      except CatchableError as e:
         if e.msg != "not enough input to encode":
           stderr.write(e.msg & "\n")
-        info = ImageInfo(size: size, filePath: tmpName)
+    result.add(ImageInfo(size: size, filePath: filePath))
 
-    result.add(info)
+proc u16le(v: int): string =
+  result.add char(v and 0xFF)
+  result.add char((v shr 8) and 0xFF)
 
-    # Use current output as input for next (smaller) size
-    prevImg = img2
+proc u32le(v: int): string =
+  result.add char(v and 0xFF)
+  result.add char((v shr 8) and 0xFF)
+  result.add char((v shr 16) and 0xFF)
+  result.add char((v shr 24) and 0xFF)
 
-  # Sort result by size ascending (smallest to largest) for output
-  result.sort(proc (a, b: ImageInfo): int = cmp(a.size, b.size))
+proc writeIco(images: seq[IconImage], path: string) =
+  ## Write an ICO directly from resized images, without temporary PNG files.
+  if images.len == 0:
+    quit("Error: no icon images to write")
+  var blobs: seq[string] = @[]
+  for item in images:
+    let img = item.image
+    var dib = newString(img.width * img.height * 4)
+    let rowBytes = img.width * 4
+    for y in 0 ..< img.height:
+      let dstRow = (img.height - 1 - y) * rowBytes
+      for x in 0 ..< img.width:
+        let c = img.data[y * img.width + x]
+        let p = dstRow + x * 4
+        dib[p] = char(c[2])
+        dib[p + 1] = char(c[1])
+        dib[p + 2] = char(c[0])
+        dib[p + 3] = char(c[3])
+    var bmp = newStringOfCap(40 + dib.len)
+    bmp.add u32le(40)
+    bmp.add u32le(img.width)
+    bmp.add u32le(img.height * 2)
+    bmp.add u16le(1)
+    bmp.add u16le(32)
+    bmp.add u32le(0)
+    bmp.add u32le(dib.len)
+    bmp.add u32le(0)
+    bmp.add u32le(0)
+    bmp.add u32le(0)
+    bmp.add u32le(0)
+    bmp.add dib
+    blobs.add bmp
+
+  var data = ""
+  data.add u16le(0)
+  data.add u16le(1)
+  data.add u16le(images.len)
+  var offset = 6 + 16 * images.len
+  for i, item in images:
+    let size = item.size
+    data.add char(if size >= 256: 0 else: size)
+    data.add char(if size >= 256: 0 else: size)
+    data.add char(0)
+    data.add char(0)
+    data.add u16le(1)
+    data.add u16le(32)
+    data.add u32le(blobs[i].len)
+    data.add u32le(offset)
+    offset += blobs[i].len
+  for b in blobs:
+    data.add b
+  try:
+    writeFile(path, data)
+  except IOError as e:
+    quit("Error: failed to write icon '" & path & "': " & e.msg)
 
 proc actualCompileMacos(release = false, file: string, flags: seq[string]): (string, int) =
   var cmd = baseCmd(@["nimble", "c", file], release, flags)
@@ -271,8 +343,8 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
       path = outDir / "app.icns"
       copyFile(cachePath, path)
     else:
-      let png = zopflipng.loadPNG32(app_logo)
-      let images = genImages(png, @(icns.REQUIRED_IMAGE_SIZES), metaInfo.useZopfli)
+      let img = loadIconImage(app_logo)
+      let images = genImages(img, @(icns.REQUIRED_IMAGE_SIZES), metaInfo.useZopfli)
       path = generateICNS(images.filterIt(it != default(ImageInfo)), outDir)
       copyFile(path, cachePath)
       discard images.mapIt(tryRemoveFile(it.filePath))
@@ -379,11 +451,10 @@ proc buildWindows(app_logo: string, release = false, metaInfo: MetaInfo, flags: 
   let logoExists = fileExists(app_logo)
   var icoPath: string
   if logoExists:
-    let png = zopflipng.loadPNG32(app_logo)
-    let tempDir = getTempDir()
-    let images = genImages(png, @(ico.REQUIRED_IMAGE_SIZES), metaInfo.useZopfli)
-    icoPath = generateICO(images.filterIt(it != default(ImageInfo)), tempDir)
-    discard images.mapIt(tryRemoveFile(it.filePath))
+    let img = loadIconImage(app_logo)
+    let images = resizeIconImages(img, @(ico.REQUIRED_IMAGE_SIZES))
+    icoPath = getTempDir() / ("nimpacker_" & $genOid() & ".ico")
+    writeIco(images, icoPath)
   var myflags: seq[string]
   when not defined(windows):
     myflags.add "-d:mingw"
