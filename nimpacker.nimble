@@ -21,7 +21,7 @@ requires "rcedit"
 requires "icon >= 0.2.0"
 requires "jsonschema"
 requires "parseini"
-requires "nimscripter >= 1.1.5"
+requires "https://github.com/bung87/nimscripter#7f2fe07f969245e0e6cb78e746a32a097a653caf"
 requires "puppy"
 requires "yaml"
 
