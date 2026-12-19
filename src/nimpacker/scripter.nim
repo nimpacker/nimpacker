@@ -130,11 +130,13 @@ const
   scriptProcs* = implNimScriptModule(myImpl)
   DefaultMetaPath* = "nimpacker" / "meta.nims"
 
-proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
+proc getMetaInfo*(metaPath = DefaultMetaPath,
+                  defines: seq[(string, string)] = @[]): MetaInfo =
   result = new MetaInfo
   if fileExists(metaPath):
     let ourScript = NimScriptFile(readFile(metaPath))
-    let intr = loadScript(ourScript, scriptProcs)
+    let allDefines = @[("nimscript", "true"), ("nimconfig", "true")] & defines
+    let intr = loadScript(ourScript, scriptProcs, defines = allDefines)
     let productName = intr.getGlobalVariable[:string]("productName")
     let appId = intr.getGlobalVariable[:string]("appId")
     let bundleIdentifier = intr.getGlobalVariable[:string]("bundleIdentifier")

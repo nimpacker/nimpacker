@@ -802,15 +802,28 @@ proc postScript(post_build: string, target: string, release: bool, flags:seq[str
     if exitCode != 0:
       quit("post-build script failed (exit code " & $exitCode & "):\n" & output)
 
+proc collectMetaDefines(flags: seq[string]): seq[(string, string)] =
+  for raw in flags:
+    var item = raw
+    if item.startsWith("-d:"):
+      item = item[3 .. ^1]
+    elif item.startsWith("--define:"):
+      item = item[9 .. ^1]
+    else:
+      continue
+    let eq = item.find('=')
+    if eq >= 0:
+      result.add((item[0 ..< eq], item[eq + 1 .. ^1]))
+    else:
+      result.add((item, "true"))
+
 proc build(target: string, icon = "logo.png",
     post_build = "nimpacker" / "post_build.nims",
-    release = false, format = "", arch = "", flags: seq[string],
-    meta = ""): int =
+    release = false, format = "", arch = "", flags: seq[string]): int =
   ## Build the application for the specified target platform.
   ## --target: Target platform. Options: macos (builds .app bundle), windows (builds .exe), linux (builds .deb)
   ## --format: (linux only) Package format to build. Options: deb (default)
-  let metaPath = if meta.len > 0: meta else: DefaultMetaPath
-  let metaInfo = getMetaInfo(metaPath)
+  let metaInfo = getMetaInfo(DefaultMetaPath, collectMetaDefines(flags))
   let pkgInfo = getPkgInfo()
   let productName = metaInfo.productName
   let name = if productName.len > 0: productName else: pkgInfo.name
@@ -890,13 +903,11 @@ proc packMacos(release:bool, metaInfo: MetaInfo, suffix: string) =
 
 proc pack(target: string, icon = "logo.png",
     post_build =  "nimpacker" / "post_build.nims",
-    release = false, format = "", arch = "", flags: seq[string],
-    meta = ""): int =
+    release = false, format = "", arch = "", flags: seq[string]): int =
   ## Pack the application for the specified target platform.
   ## --target: Target platform. Options: macos (packages .dmg), windows (packages InnoSetup installer), linux (packages .deb or .AppImage)
   ## --format: (linux only) Package format to pack. Options: deb (default), appimage
-  let metaPath = if meta.len > 0: meta else: DefaultMetaPath
-  let metaInfo = getMetaInfo(metaPath)
+  let metaInfo = getMetaInfo(DefaultMetaPath, collectMetaDefines(flags))
   let pkgInfo = getPkgInfo()
   let productName = metaInfo.productName
   let name = if productName.len > 0: productName else: pkgInfo.name

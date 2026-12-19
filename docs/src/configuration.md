@@ -40,9 +40,9 @@ fileAssociations = @[
 ]
 ```
 
-Platform packaging also supports settings such as the macOS bundle identifier, minimum system version, usage descriptions, copyright, Windows execution level, and icon optimization. Refer to `src/nimpacker/packageinfo.nim` in the NimPacker source for the complete `MetaInfo` definition supported by your version.
+The metadata script also receives `-d:` / `--define:` compiler flags passed to the build command, so it can use `{.strdefine.}` / `when` to select different settings for build variants.
 
-Select an alternate metadata file with `nimpacker build --meta nimpacker/meta-other.nims`.
+Platform packaging also supports settings such as the macOS bundle identifier, minimum system version, usage descriptions, copyright, Windows execution level, and icon optimization. Refer to `src/nimpacker/packageinfo.nim` in the NimPacker source for the complete `MetaInfo` definition supported by your version.
 
 macOS metadata can declare version overrides, bundle templates, embedded extensions, and helper apps:
 

@@ -45,3 +45,9 @@ doAssert metaInfo.helperApps[0].bundleIdentifier == "com.example.nimpacker.helpe
 doAssert metaInfo.helperApps[0].executableName == "demo-helper"
 doAssert metaInfo.helperApps[0].outputPath == "build/macos/Release/DemoHelper.app"
 doAssert metaInfo.helperApps[0].flags == @["--opt:speed"]
+
+let variantPath = currentSourcePath.parentDir / "meta_defines.nims"
+let webdavMeta = getMetaInfo(variantPath)
+doAssert webdavMeta.productName == "Defines-WebDAV"
+let fskitMeta = getMetaInfo(variantPath, @[("DlnaBridgeBackend", "FSKit")])
+doAssert fskitMeta.productName == "Defines-FSKit"
