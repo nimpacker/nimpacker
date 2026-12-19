@@ -38,6 +38,30 @@ type URLType* = ref object
   schemes*: seq[string]
   iconFile*: string
 
+type ExtensionTarget* = ref object
+  name*: string
+  source*: string
+  bundleIdentifier*: string
+  executableName*: string
+  displayName*: string
+  packageType*: string
+  minimumSystemVersion*: string
+  embedPath*: string
+  infoPlistTemplate*: string
+  flags*: seq[string]
+
+type HelperAppTarget* = ref object
+  name*: string
+  source*: string
+  bundleIdentifier*: string
+  executableName*: string
+  displayName*: string
+  packageType*: string
+  minimumSystemVersion*: string
+  outputPath*: string
+  infoPlistTemplate*: string
+  flags*: seq[string]
+
 type ExportedTypeDeclaration* = ref object
   identifier*: string
   referenceURL*: string
@@ -61,6 +85,8 @@ type MetaInfo* = ref object
   bundleIdentifier*: string
   fileAssociations*: seq[DocumentType]
   urlTypes*: seq[URLType]
+  extensions*: seq[ExtensionTarget]
+  helperApps*: seq[HelperAppTarget]
   LSApplicationQueriesSchemes*: seq[string]
   maintainer*: string # deb Maintainer
   homepage*: string # deb and exe Homepage
@@ -76,6 +102,9 @@ type MetaInfo* = ref object
   copyright*: string
   minimumSystemVersion*: string
   useZopfli*: bool
+  CFBundleVersion*: string
+  CFBundleShortVersionString*: string
+  infoPlistTemplate*: string
   CFBundleDevelopmentRegion*: string
   CFBundleLocalizations*: seq[string]
   CFBundleAllowMixedLocalizations*: bool

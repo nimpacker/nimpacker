@@ -6,6 +6,8 @@ exportTo(myImpl, DocumentTypeRole)
 exportTo(myImpl, HandlerRank)
 exportTo(myImpl, DocumentType)
 exportTo(myImpl, URLType)
+exportTo(myImpl, ExtensionTarget)
+exportTo(myImpl, HelperAppTarget)
 exportTo(myImpl, PrivilegesRequired)
 exportTo(myImpl, ExecutionLevel)
 exportTo(myImpl, TagSpec)
@@ -15,10 +17,15 @@ addVariable(myImpl, productName, string)
 addVariable(myImpl, appId, string)
 addVariable(myImpl, bundleIdentifier, string)
 addVariable(myImpl, urlTypes, seq[URLType])
+addVariable(myImpl, extensions, seq[ExtensionTarget])
+addVariable(myImpl, helperApps, seq[HelperAppTarget])
 addVariable(myImpl, LSApplicationQueriesSchemes, seq[string])
 addVariable(myImpl, appUsesNonExemptEncryption, bool)
 addVariable(myImpl, supportedPlatforms, seq[string])
 addVariable(myImpl, minimumSystemVersion, string)
+addVariable(myImpl, CFBundleVersion, string)
+addVariable(myImpl, CFBundleShortVersionString, string)
+addVariable(myImpl, infoPlistTemplate, string)
 addVariable(myImpl, CFBundleDevelopmentRegion, string)
 addVariable(myImpl, CFBundleLocalizations, seq[string])
 addVariable(myImpl, CFBundleAllowMixedLocalizations, bool)
@@ -132,6 +139,8 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     let appId = intr.getGlobalVariable[:string]("appId")
     let bundleIdentifier = intr.getGlobalVariable[:string]("bundleIdentifier")
     let urlTypes = intr.getGlobalVariable[:seq[URLType]]("urlTypes")
+    let extensions = intr.getGlobalVariable[:seq[ExtensionTarget]]("extensions")
+    let helperApps = intr.getGlobalVariable[:seq[HelperAppTarget]]("helperApps")
     let lsApplicationQueriesSchemes = intr.getGlobalVariable[:seq[string]]("LSApplicationQueriesSchemes")
     let fileAssociations = intr.getGlobalVariable[:seq[DocumentType]]("fileAssociations")
     let exportedTypeDeclarations = intr.getGlobalVariable[:seq[ExportedTypeDeclaration]]("exportedTypeDeclarations")
@@ -147,6 +156,9 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     let appUsesNonExemptEncryption = intr.getGlobalVariable[:bool]("appUsesNonExemptEncryption")
     let supportedPlatforms = intr.getGlobalVariable[:seq[string]]("supportedPlatforms")
     let minimumSystemVersion = intr.getGlobalVariable[:string]("minimumSystemVersion")
+    let cfBundleVersion = intr.getGlobalVariable[:string]("CFBundleVersion")
+    let cfBundleShortVersionString = intr.getGlobalVariable[:string]("CFBundleShortVersionString")
+    let infoPlistTemplate = intr.getGlobalVariable[:string]("infoPlistTemplate")
     let cfBundleDevelopmentRegion = intr.getGlobalVariable[:string]("CFBundleDevelopmentRegion")
     let cfBundleLocalizations = intr.getGlobalVariable[:seq[string]]("CFBundleLocalizations")
     let cfBundleAllowMixedLocalizations = intr.getGlobalVariable[:bool]("CFBundleAllowMixedLocalizations")
@@ -158,6 +170,8 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     result.appId = appId
     result.bundleIdentifier = bundleIdentifier
     result.urlTypes = urlTypes
+    result.extensions = extensions
+    result.helperApps = helperApps
     result.LSApplicationQueriesSchemes = lsApplicationQueriesSchemes
     result.fileAssociations = fileAssociations
     result.exportedTypeDeclarations = exportedTypeDeclarations
@@ -174,6 +188,9 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     result.supportedPlatforms = if supportedPlatforms.len > 0: supportedPlatforms else: @["MacOSX"]
     result.copyright = copyright
     result.minimumSystemVersion = minimumSystemVersion
+    result.CFBundleVersion = cfBundleVersion
+    result.CFBundleShortVersionString = cfBundleShortVersionString
+    result.infoPlistTemplate = infoPlistTemplate
     result.CFBundleDevelopmentRegion = cfBundleDevelopmentRegion
     result.CFBundleLocalizations = cfBundleLocalizations
     result.CFBundleAllowMixedLocalizations = cfBundleAllowMixedLocalizations

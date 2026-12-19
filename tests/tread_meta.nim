@@ -26,3 +26,22 @@ doAssert metaInfo.urlTypes.len == 1
 doAssert metaInfo.urlTypes[0].name == "NimPacker URL"
 doAssert metaInfo.urlTypes[0].schemes == @["nimpacker"]
 doAssert metaInfo.urlTypes[0].iconFile == "app.icns"
+doAssert metaInfo.CFBundleVersion == "7"
+doAssert metaInfo.CFBundleShortVersionString == "1.2.3"
+doAssert metaInfo.infoPlistTemplate == "templates/Info.plist"
+doAssert metaInfo.extensions.len == 1
+doAssert metaInfo.extensions[0].name == "DemoExtension"
+doAssert metaInfo.extensions[0].source == "src/extension.nim"
+doAssert metaInfo.extensions[0].bundleIdentifier == "com.example.nimpacker.extension"
+doAssert metaInfo.extensions[0].executableName == "DemoExtension"
+doAssert metaInfo.extensions[0].packageType == "XPC!"
+doAssert metaInfo.extensions[0].minimumSystemVersion == "14.0"
+doAssert metaInfo.extensions[0].embedPath == "Contents/Extensions/DemoExtension.appex"
+doAssert metaInfo.extensions[0].infoPlistTemplate == "templates/extension.plist"
+doAssert metaInfo.extensions[0].flags == @["--passC:-fapplication-extension"]
+doAssert metaInfo.helperApps.len == 1
+doAssert metaInfo.helperApps[0].name == "DemoHelper"
+doAssert metaInfo.helperApps[0].bundleIdentifier == "com.example.nimpacker.helper"
+doAssert metaInfo.helperApps[0].executableName == "demo-helper"
+doAssert metaInfo.helperApps[0].outputPath == "build/macos/Release/DemoHelper.app"
+doAssert metaInfo.helperApps[0].flags == @["--opt:speed"]

@@ -216,6 +216,71 @@ proc cleanMacosBuild() =
   let buildDir = pwd / "build" / "macos"
   removeDir(buildDir)
 
+proc resolveNimpackerPath(path: string): string =
+  if path.len == 0: ""
+  elif path.isAbsolute: path
+  else: getCurrentDir() / path
+
+proc resolveNimpackerSource(source: string, pkgInfo: PackageInfo): string =
+  if source.len == 0: return ""
+  if source.isAbsolute: return source
+  let pwd = getCurrentDir()
+  let direct = pwd / source
+  if fileExists(direct): return direct
+  let inSrc = pwd / pkgInfo.srcDir / source
+  if fileExists(inSrc): return inSrc
+  direct
+
+proc effectiveBundleVersion(metaInfo: MetaInfo, pkgInfo: PackageInfo): string =
+  if metaInfo.CFBundleVersion.len > 0: metaInfo.CFBundleVersion else: pkgInfo.version
+
+proc effectiveBundleShortVersion(metaInfo: MetaInfo, pkgInfo: PackageInfo): string =
+  if metaInfo.CFBundleShortVersionString.len > 0: metaInfo.CFBundleShortVersionString
+  else: pkgInfo.version
+
+proc compileMacosBinary(srcFile, destPath: string, release: bool, arch: string,
+                        flags: seq[string]) =
+  let tmpDir = getTempDir()
+  let binName = extractFilename(destPath)
+  let parent = parentDir(destPath)
+  if parent.len > 0 and not dirExists(parent):
+    createDir(parent)
+  case arch
+  of "universal":
+    let flagsX86 = flags & @["--cpu:amd64"]
+    let flagsArm64 = flags & @["--cpu:arm64"]
+    let arm64Dest = tmpDir / (binName & "_arm64")
+    let x86Dest = tmpDir / (binName & "_x86_64")
+    block arm64:
+      let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsArm64 & @["-o:" & quoteShell(arm64Dest)])
+      if exitCodeCompile != 0:
+        quit(outputCompile)
+      debugEcho outputCompile
+    block amd64:
+      let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsX86 & @["-o:" & quoteShell(x86Dest)])
+      if exitCodeCompile != 0:
+        quit(outputCompile)
+      debugEcho outputCompile
+    let cmd = @["lipo", "-create", "-output", quoteShell(destPath), quoteShell(x86Dest), quoteShell(arm64Dest)].join(" ")
+    let (output, exitCode) = execCmdEx(cmd)
+    if exitCode != 0:
+      quit(output)
+    debugEcho output
+  of "amd64", "x86_64":
+    let flagsX86 = flags & @["--cpu:amd64"]
+    let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsX86 & @["-o:" & quoteShell(destPath)])
+    if exitCodeCompile != 0:
+      quit(outputCompile)
+    debugEcho outputCompile
+  of "arm64":
+    let flagsArm64 = flags & @["--cpu:arm64"]
+    let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsArm64 & @["-o:" & quoteShell(destPath)])
+    if exitCodeCompile != 0:
+      quit(outputCompile)
+    debugEcho outputCompile
+  else:
+    quit("Unsupported architecture: " & arch)
+
 proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = default(MetaInfo), flags: seq[string]) =
   ## create MacOS .app package
   let pwd: string = getCurrentDir()
@@ -286,8 +351,8 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
     CFBundleExecutable = mainExecutable,
     CFBundleDisplayName = displayName,
     CFBundleName = some(displayName), # affect menu bar title especially exectuable name diffrent.
-    CFBundleVersion = pkgInfo.version,
-    CFBundleShortVersionString = pkgInfo.version,
+    CFBundleVersion = effectiveBundleVersion(metaInfo, pkgInfo),
+    CFBundleShortVersionString = effectiveBundleShortVersion(metaInfo, pkgInfo),
     LSApplicationCategoryType = if metaInfo.macosCategory.len > 0: some(metaInfo.macosCategory) else: none(string),
     CFBundleIdentifier = if metaInfo.bundleIdentifier.len > 0: some(metaInfo.bundleIdentifier) else: none(string),
     ITSAppUsesNonExemptEncryption = some(metaInfo.appUsesNonExemptEncryption),
@@ -350,6 +415,7 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
     CFBundleHelpBookName = if metaInfo.CFBundleHelpBookName.len > 0: some(metaInfo.CFBundleHelpBookName) else: none(string)
     )
   var plist = appInfo.JsonNode
+  var iconFileName = ""
 
   if fileExists(app_logo):
     let outDir = appDir / "Contents" / "Resources"
@@ -369,67 +435,132 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
       path = generateICNS(images.filterIt(it != default(ImageInfo)), outDir)
       copyFile(path, cachePath)
       discard images.mapIt(tryRemoveFile(it.filePath))
-    plist["CFBundleIconFile"] = newJString(extractFilename path)
+    iconFileName = extractFilename(path)
+    plist["CFBundleIconFile"] = newJString(iconFileName)
   if not dirExists(appDir / "Contents"):
     createDir(appDir / "Contents")
-  writePlist(plist, appDir / "Contents" / "Info.plist")
+  let infoPlistPath = appDir / "Contents" / "Info.plist"
+  if metaInfo.infoPlistTemplate.len > 0:
+    let templatePath = resolveNimpackerPath(metaInfo.infoPlistTemplate)
+    if not fileExists(templatePath):
+      quit("Info.plist template not found: " & templatePath)
+    copyFile(templatePath, infoPlistPath)
+    if iconFileName.len > 0:
+      var tplPlist = loadPlist(infoPlistPath)
+      tplPlist["CFBundleIconFile"] = newJString(iconFileName)
+      writePlist(tplPlist, infoPlistPath)
+  else:
+    writePlist(plist, infoPlistPath)
   let binOutDir = appDir / "Contents" / "MacOS"
   if not dirExists(binOutDir):
     createDir(binOutDir)
 
 proc buildMacos(outDir: string, release = false, arch = "universal", flags: seq[string]) =
-  let tmpDir = getTempDir()
   let pwd = getCurrentDir()
   let pkgInfo = getPkgInfo()
-
   for binPath in pkgInfo.bin:
     let srcFile = pwd / pkgInfo.srcDir / binPath & ".nim"
     let destPath = outDir / binPath
+    compileMacosBinary(srcFile, destPath, release, arch, flags)
 
-    case arch
-    of "universal":
-      # Build both x86_64 and ARM64 binaries, then combine with lipo
-      let flagsX86 = flags & @["--cpu:amd64"]
-      let flagsArm64 = flags & @["--cpu:arm64"]
-      let arm64Dest = tmpDir / binPath & "_arm64"
-      let x86Dest = tmpDir / binPath & "_x86_64"
+proc writeGeneratedBundlePlist(bundleDir, displayName, executableName,
+                              bundleIdentifier, packageType, minimumSystemVersion: string,
+                              metaInfo: MetaInfo, pkgInfo: PackageInfo) =
+  var plist = newJObject()
+  if metaInfo.CFBundleDevelopmentRegion.len > 0:
+    plist["CFBundleDevelopmentRegion"] = newJString(metaInfo.CFBundleDevelopmentRegion)
+  plist["CFBundleDisplayName"] = newJString(displayName)
+  plist["CFBundleExecutable"] = newJString(executableName)
+  plist["CFBundleIdentifier"] = newJString(bundleIdentifier)
+  plist["CFBundleInfoDictionaryVersion"] = newJString(CFBundleInfoDictionaryVersion)
+  if metaInfo.CFBundleLocalizations.len > 0:
+    plist["CFBundleLocalizations"] = %metaInfo.CFBundleLocalizations
+  plist["CFBundleName"] = newJString(displayName)
+  plist["CFBundlePackageType"] = newJString(packageType)
+  plist["CFBundleShortVersionString"] = newJString(effectiveBundleShortVersion(metaInfo, pkgInfo))
+  plist["CFBundleSupportedPlatforms"] = %metaInfo.supportedPlatforms
+  plist["CFBundleVersion"] = newJString(effectiveBundleVersion(metaInfo, pkgInfo))
+  if minimumSystemVersion.len > 0:
+    plist["LSMinimumSystemVersion"] = newJString(minimumSystemVersion)
+  writePlist(plist, bundleDir / "Contents" / "Info.plist")
 
-      block arm64:
-        let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsArm64 & @["-o:" & quoteShell(arm64Dest)])
-        if exitCodeCompile != 0:
-          quit(outputCompile)
-        debugEcho outputCompile
+proc writeBundleInfoPlist(bundleDir, displayName, executableName,
+                          bundleIdentifier, packageType, minimumSystemVersion: string,
+                          metaInfo: MetaInfo, pkgInfo: PackageInfo,
+                          templatePath: string) =
+  let infoPlist = bundleDir / "Contents" / "Info.plist"
+  if templatePath.len > 0:
+    let resolved = resolveNimpackerPath(templatePath)
+    if not fileExists(resolved):
+      quit("Info.plist template not found: " & resolved)
+    copyFile(resolved, infoPlist)
+  else:
+    writeGeneratedBundlePlist(bundleDir, displayName, executableName,
+      bundleIdentifier, packageType, minimumSystemVersion, metaInfo, pkgInfo)
 
-      block amd64:
-        let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsX86 & @["-o:" & quoteShell(x86Dest)])
-        if exitCodeCompile != 0:
-          quit(outputCompile)
-        debugEcho outputCompile
+proc buildMacosExtension(appDir: string, target: ExtensionTarget, release: bool,
+                         arch: string, metaInfo: MetaInfo, pkgInfo: PackageInfo,
+                         globalFlags: seq[string]) =
+  let source = resolveNimpackerSource(target.source, pkgInfo)
+  if source.len == 0 or not fileExists(source):
+    quit("extension source not found: " & target.source)
+  if target.bundleIdentifier.len == 0:
+    quit("extension " & target.name & " is missing bundleIdentifier")
+  let name = if target.name.len > 0: target.name else: splitFile(source).name
+  let executableName = if target.executableName.len > 0: target.executableName else: name
+  let displayName = if target.displayName.len > 0: target.displayName else: name
+  let packageType = if target.packageType.len > 0: target.packageType else: "XPC!"
+  let minVersion = if target.minimumSystemVersion.len > 0: target.minimumSystemVersion
+                   else: metaInfo.minimumSystemVersion
+  let embedPath = if target.embedPath.len > 0: target.embedPath
+                  else: "Contents/Extensions/" & name & ".appex"
+  let bundleDir = if embedPath.isAbsolute: embedPath else: appDir / embedPath
+  if dirExists(bundleDir):
+    removeDir(bundleDir)
+  let macosDir = bundleDir / "Contents" / "MacOS"
+  createDir(macosDir)
+  let exePath = macosDir / executableName
+  var targetFlags = globalFlags
+  for flag in target.flags:
+    targetFlags.add quoteShell(flag)
+  compileMacosBinary(source, exePath, release, arch, targetFlags)
+  writeBundleInfoPlist(bundleDir, displayName, executableName,
+    target.bundleIdentifier, packageType, minVersion, metaInfo, pkgInfo,
+    target.infoPlistTemplate)
+  debugEcho "Built extension bundle: " & bundleDir
 
-      let cmd = @["lipo", "-create", "-output", quoteShell(destPath), quoteShell(x86Dest), quoteShell(arm64Dest)].join(" ")
-      let (output, exitCode) = execCmdEx(cmd)
-      if exitCode != 0:
-        quit(output)
-      debugEcho output
-
-    of "amd64", "x86_64":
-      # Build only x86_64 binary
-      let flagsX86 = flags & @["--cpu:amd64"]
-      let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsX86 & @["-o:" & quoteShell(destPath)])
-      if exitCodeCompile != 0:
-        quit(outputCompile)
-      debugEcho outputCompile
-
-    of "arm64":
-      # Build only ARM64 binary
-      let flagsArm64 = flags & @["--cpu:arm64"]
-      let (outputCompile, exitCodeCompile) = actualCompileMacos(release, srcFile, flagsArm64 & @["-o:" & quoteShell(destPath)])
-      if exitCodeCompile != 0:
-        quit(outputCompile)
-      debugEcho outputCompile
-
+proc buildMacosHelperApp(target: HelperAppTarget, release: bool, arch: string,
+                         metaInfo: MetaInfo, pkgInfo: PackageInfo,
+                         globalFlags: seq[string]) =
+  let source = resolveNimpackerSource(target.source, pkgInfo)
+  if source.len == 0 or not fileExists(source):
+    quit("helper app source not found: " & target.source)
+  if target.bundleIdentifier.len == 0:
+    quit("helper app " & target.name & " is missing bundleIdentifier")
+  let name = if target.name.len > 0: target.name else: splitFile(source).name
+  let executableName = if target.executableName.len > 0: target.executableName else: name
+  let displayName = if target.displayName.len > 0: target.displayName else: name
+  let packageType = if target.packageType.len > 0: target.packageType else: "APPL"
+  let minVersion = if target.minimumSystemVersion.len > 0: target.minimumSystemVersion
+                   else: metaInfo.minimumSystemVersion
+  let subDir = if release: "Release" else: "Debug"
+  let bundleDir = if target.outputPath.len > 0:
+      resolveNimpackerPath(target.outputPath)
     else:
-      quit("Unsupported architecture: " & arch)
+      getCurrentDir() / "build" / "macos" / subDir / (name & ".app")
+  if dirExists(bundleDir):
+    removeDir(bundleDir)
+  let macosDir = bundleDir / "Contents" / "MacOS"
+  createDir(macosDir)
+  let exePath = macosDir / executableName
+  var targetFlags = globalFlags
+  for flag in target.flags:
+    targetFlags.add quoteShell(flag)
+  compileMacosBinary(source, exePath, release, arch, targetFlags)
+  writeBundleInfoPlist(bundleDir, displayName, executableName,
+    target.bundleIdentifier, packageType, minVersion, metaInfo, pkgInfo,
+    target.infoPlistTemplate)
+  debugEcho "Built helper app bundle: " & bundleDir
 
 proc runMacos(release = false, flags: seq[string]) =
   let pkgInfo = getPkgInfo()
@@ -668,6 +799,8 @@ proc postScript(post_build: string, target: string, release: bool, flags:seq[str
     debugEcho cmd
     let (output, exitCode) = execCmdEx(cmd, options = {poUsePath, poStdErrToStdOut})
     debugEcho output
+    if exitCode != 0:
+      quit("post-build script failed (exit code " & $exitCode & "):\n" & output)
 
 proc build(target: string, icon = "logo.png",
     post_build = "nimpacker" / "post_build.nims",
@@ -689,6 +822,10 @@ proc build(target: string, icon = "logo.png",
       let buildArch = if arch.len > 0: arch else: hostCPU
       buildMacos(binOutDir, release, buildArch, flags)
       createMacosApp(icon, release, metaInfo, flags)
+      for target in metaInfo.extensions:
+        buildMacosExtension(appDir, target, release, buildArch, metaInfo, pkgInfo, flags)
+      for target in metaInfo.helperApps:
+        buildMacosHelperApp(target, release, buildArch, metaInfo, pkgInfo, flags)
     of "windows":
       buildWindows(icon, release, metaInfo, flags)
     of "linux":
@@ -769,6 +906,10 @@ proc pack(target: string, icon = "logo.png",
       let buildArch = if arch.len > 0: arch else: hostCPU
       buildMacos(binOutDir, release, buildArch, flags)
       createMacosApp(icon, release, metaInfo, flags)
+      for extensionTarget in metaInfo.extensions:
+        buildMacosExtension(appDir, extensionTarget, release, buildArch, metaInfo, pkgInfo, flags)
+      for helperTarget in metaInfo.helperApps:
+        buildMacosHelperApp(helperTarget, release, buildArch, metaInfo, pkgInfo, flags)
       postScript(post_build, target, release, flags, appDir)
       packMacos(release, metaInfo, buildArch)
     of "windows":
