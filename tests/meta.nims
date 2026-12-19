@@ -4,6 +4,19 @@ bundleIdentifier = "com.example.nimpacker"
 CFBundleDevelopmentRegion = "en"
 CFBundleLocalizations = @["en", "zh-Hans"]
 NSLocalNetworkUsageDescription = "Nimpacker test local network usage."
+NSAppleEventsUsageDescription = "Nimpacker test Apple events usage."
+NSDesktopFolderUsageDescription = "Nimpacker test desktop folder usage."
+NSDocumentsFolderUsageDescription = "Nimpacker test documents folder usage."
+NSDownloadsFolderUsageDescription = "Nimpacker test downloads folder usage."
+NSNetworkVolumesUsageDescription = "Nimpacker test network volumes usage."
+NSRemovableVolumesUsageDescription = "Nimpacker test removable volumes usage."
+CFBundleAllowMixedLocalizations = true
+LSApplicationQueriesSchemes = @["http", "https"]
+NSPrincipalClass = "NSApplication"
+NSSupportsAutomaticGraphicsSwitching = true
+urlTypes = @[
+  URLType(name: "NimPacker URL", schemes: @["nimpacker"], iconFile: "app.icns")
+]
 
 fileAssociations = @[
     DocumentType(

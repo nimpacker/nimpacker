@@ -244,6 +244,13 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
       CFBundleTypeIconFile = if it.iconFile.len > 0: some(it.iconFile) else: none(string),
     )
   )
+  let urlTypes = metaInfo.urlTypes.mapIt(
+    create(URLType,
+      CFBundleURLName = it.name,
+      CFBundleURLSchemes = it.schemes,
+      CFBundleURLIconFile = if it.iconFile.len > 0: some(it.iconFile) else: none(string)
+    )
+  )
   let exportedTypeDeclarations = metaInfo.exportedTypeDeclarations.mapIt(
     create(
       UTExportedTypeDeclaration,
@@ -287,6 +294,9 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
     CFBundleSupportedPlatforms = metaInfo.supportedPlatforms,
     CFBundleDevelopmentRegion = if metaInfo.CFBundleDevelopmentRegion.len > 0: some(metaInfo.CFBundleDevelopmentRegion) else: none(string),
     CFBundleLocalizations = if metaInfo.CFBundleLocalizations.len > 0: some(metaInfo.CFBundleLocalizations) else: none(seq[string]),
+    CFBundleAllowMixedLocalizations = some(metaInfo.CFBundleAllowMixedLocalizations),
+    CFBundleURLTypes = if len(urlTypes) > 0: some(urlTypes) else: none(seq[URLType]),
+    LSApplicationQueriesSchemes = if metaInfo.LSApplicationQueriesSchemes.len > 0: some(metaInfo.LSApplicationQueriesSchemes) else: none(seq[string]),
     LSMinimumSystemVersion = if metaInfo.minimumSystemVersion.len > 0: some(metaInfo.minimumSystemVersion) else: none(string),
     NSAppTransportSecurity = sec,
     CFBundleInfoDictionaryVersion = CFBundleInfoDictionaryVersion,
@@ -314,6 +324,12 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
     NSBluetoothPeripheralUsageDescription = if metaInfo.NSBluetoothPeripheralUsageDescription.len > 0: some(metaInfo.NSBluetoothPeripheralUsageDescription) else: none(string),
     NSSpeechRecognitionUsageDescription = if metaInfo.NSSpeechRecognitionUsageDescription.len > 0: some(metaInfo.NSSpeechRecognitionUsageDescription) else: none(string),
     NSLocalNetworkUsageDescription = if metaInfo.NSLocalNetworkUsageDescription.len > 0: some(metaInfo.NSLocalNetworkUsageDescription) else: none(string),
+    NSAppleEventsUsageDescription = if metaInfo.NSAppleEventsUsageDescription.len > 0: some(metaInfo.NSAppleEventsUsageDescription) else: none(string),
+    NSDesktopFolderUsageDescription = if metaInfo.NSDesktopFolderUsageDescription.len > 0: some(metaInfo.NSDesktopFolderUsageDescription) else: none(string),
+    NSDocumentsFolderUsageDescription = if metaInfo.NSDocumentsFolderUsageDescription.len > 0: some(metaInfo.NSDocumentsFolderUsageDescription) else: none(string),
+    NSDownloadsFolderUsageDescription = if metaInfo.NSDownloadsFolderUsageDescription.len > 0: some(metaInfo.NSDownloadsFolderUsageDescription) else: none(string),
+    NSNetworkVolumesUsageDescription = if metaInfo.NSNetworkVolumesUsageDescription.len > 0: some(metaInfo.NSNetworkVolumesUsageDescription) else: none(string),
+    NSRemovableVolumesUsageDescription = if metaInfo.NSRemovableVolumesUsageDescription.len > 0: some(metaInfo.NSRemovableVolumesUsageDescription) else: none(string),
     NSCameraReactionEffectEnabled = some(metaInfo.NSCameraReactionEffectEnabled),
     # App Behavior
     LSUIElement = some(metaInfo.LSUIElement),
@@ -325,6 +341,8 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
     CSResourcesFileMapped = some(metaInfo.CSResourcesFileMapped),
     # User Interface
     NSRequiresAquaSystemAppearance = some(metaInfo.NSRequiresAquaSystemAppearance),
+    NSPrincipalClass = if metaInfo.NSPrincipalClass.len > 0: some(metaInfo.NSPrincipalClass) else: none(string),
+    NSSupportsAutomaticGraphicsSwitching = some(metaInfo.NSSupportsAutomaticGraphicsSwitching),
     NSAccentColorName = if metaInfo.NSAccentColorName.len > 0: some(metaInfo.NSAccentColorName) else: none(string),
     NSSupportsLiveActivities = some(metaInfo.NSSupportsLiveActivities),
     # Help

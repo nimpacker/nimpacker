@@ -5,6 +5,7 @@ import ./packageinfo
 exportTo(myImpl, DocumentTypeRole)
 exportTo(myImpl, HandlerRank)
 exportTo(myImpl, DocumentType)
+exportTo(myImpl, URLType)
 exportTo(myImpl, PrivilegesRequired)
 exportTo(myImpl, ExecutionLevel)
 exportTo(myImpl, TagSpec)
@@ -13,11 +14,16 @@ exportTo(myImpl, ExportedTypeDeclaration)
 addVariable(myImpl, productName, string)
 addVariable(myImpl, appId, string)
 addVariable(myImpl, bundleIdentifier, string)
+addVariable(myImpl, urlTypes, seq[URLType])
+addVariable(myImpl, LSApplicationQueriesSchemes, seq[string])
 addVariable(myImpl, appUsesNonExemptEncryption, bool)
 addVariable(myImpl, supportedPlatforms, seq[string])
 addVariable(myImpl, minimumSystemVersion, string)
 addVariable(myImpl, CFBundleDevelopmentRegion, string)
 addVariable(myImpl, CFBundleLocalizations, seq[string])
+addVariable(myImpl, CFBundleAllowMixedLocalizations, bool)
+addVariable(myImpl, NSPrincipalClass, string)
+addVariable(myImpl, NSSupportsAutomaticGraphicsSwitching, bool)
 addVariable(myImpl, copyright, string)
 addVariable(myImpl, useZopfli, bool)
 
@@ -51,6 +57,12 @@ addVariable(myImpl, NSBluetoothAlwaysUsageDescription, string)
 addVariable(myImpl, NSBluetoothPeripheralUsageDescription, string)
 addVariable(myImpl, NSSpeechRecognitionUsageDescription, string)
 addVariable(myImpl, NSLocalNetworkUsageDescription, string)
+addVariable(myImpl, NSAppleEventsUsageDescription, string)
+addVariable(myImpl, NSDesktopFolderUsageDescription, string)
+addVariable(myImpl, NSDocumentsFolderUsageDescription, string)
+addVariable(myImpl, NSDownloadsFolderUsageDescription, string)
+addVariable(myImpl, NSNetworkVolumesUsageDescription, string)
+addVariable(myImpl, NSRemovableVolumesUsageDescription, string)
 addVariable(myImpl, NSCameraReactionEffectEnabled, bool)
 # App Behavior
 addVariable(myImpl, LSUIElement, bool)
@@ -119,6 +131,8 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     let productName = intr.getGlobalVariable[:string]("productName")
     let appId = intr.getGlobalVariable[:string]("appId")
     let bundleIdentifier = intr.getGlobalVariable[:string]("bundleIdentifier")
+    let urlTypes = intr.getGlobalVariable[:seq[URLType]]("urlTypes")
+    let lsApplicationQueriesSchemes = intr.getGlobalVariable[:seq[string]]("LSApplicationQueriesSchemes")
     let fileAssociations = intr.getGlobalVariable[:seq[DocumentType]]("fileAssociations")
     let exportedTypeDeclarations = intr.getGlobalVariable[:seq[ExportedTypeDeclaration]]("exportedTypeDeclarations")
     var maintainer = intr.getGlobalVariable[:string]("maintainer")
@@ -135,11 +149,16 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     let minimumSystemVersion = intr.getGlobalVariable[:string]("minimumSystemVersion")
     let cfBundleDevelopmentRegion = intr.getGlobalVariable[:string]("CFBundleDevelopmentRegion")
     let cfBundleLocalizations = intr.getGlobalVariable[:seq[string]]("CFBundleLocalizations")
+    let cfBundleAllowMixedLocalizations = intr.getGlobalVariable[:bool]("CFBundleAllowMixedLocalizations")
+    let nsPrincipalClass = intr.getGlobalVariable[:string]("NSPrincipalClass")
+    let nsSupportsAutomaticGraphicsSwitching = intr.getGlobalVariable[:bool]("NSSupportsAutomaticGraphicsSwitching")
     let copyright = intr.getGlobalVariable[:string]("copyright")
     let useZopfli = intr.getGlobalVariable[:bool]("useZopfli")
     result.productName = productName
     result.appId = appId
     result.bundleIdentifier = bundleIdentifier
+    result.urlTypes = urlTypes
+    result.LSApplicationQueriesSchemes = lsApplicationQueriesSchemes
     result.fileAssociations = fileAssociations
     result.exportedTypeDeclarations = exportedTypeDeclarations
     result.maintainer = maintainer
@@ -157,6 +176,9 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     result.minimumSystemVersion = minimumSystemVersion
     result.CFBundleDevelopmentRegion = cfBundleDevelopmentRegion
     result.CFBundleLocalizations = cfBundleLocalizations
+    result.CFBundleAllowMixedLocalizations = cfBundleAllowMixedLocalizations
+    result.NSPrincipalClass = nsPrincipalClass
+    result.NSSupportsAutomaticGraphicsSwitching = nsSupportsAutomaticGraphicsSwitching
     result.useZopfli = useZopfli
     # Privacy - Camera/Microphone
     result.NSCameraUsageDescription = intr.getGlobalVariable[:string]("NSCameraUsageDescription")
@@ -177,6 +199,12 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     result.NSBluetoothPeripheralUsageDescription = intr.getGlobalVariable[:string]("NSBluetoothPeripheralUsageDescription")
     result.NSSpeechRecognitionUsageDescription = intr.getGlobalVariable[:string]("NSSpeechRecognitionUsageDescription")
     result.NSLocalNetworkUsageDescription = intr.getGlobalVariable[:string]("NSLocalNetworkUsageDescription")
+    result.NSAppleEventsUsageDescription = intr.getGlobalVariable[:string]("NSAppleEventsUsageDescription")
+    result.NSDesktopFolderUsageDescription = intr.getGlobalVariable[:string]("NSDesktopFolderUsageDescription")
+    result.NSDocumentsFolderUsageDescription = intr.getGlobalVariable[:string]("NSDocumentsFolderUsageDescription")
+    result.NSDownloadsFolderUsageDescription = intr.getGlobalVariable[:string]("NSDownloadsFolderUsageDescription")
+    result.NSNetworkVolumesUsageDescription = intr.getGlobalVariable[:string]("NSNetworkVolumesUsageDescription")
+    result.NSRemovableVolumesUsageDescription = intr.getGlobalVariable[:string]("NSRemovableVolumesUsageDescription")
     result.NSCameraReactionEffectEnabled = intr.getGlobalVariable[:bool]("NSCameraReactionEffectEnabled")
     # App Behavior
     result.LSUIElement = intr.getGlobalVariable[:bool]("LSUIElement")

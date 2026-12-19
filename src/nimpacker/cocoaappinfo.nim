@@ -28,6 +28,10 @@ jsonSchema:
     LSHandlerRank?: string
     CFBundleTypeIconFile?: string
   # https://developer.apple.com/documentation/uniformtypeidentifiers/defining-file-and-data-types-for-your-app?language=objc
+  URLType:
+    CFBundleURLName: string
+    CFBundleURLSchemes: string[]
+    CFBundleURLIconFile?: string
   UTTypeTagSpecification:
     "public.filename-extension": string[]
     # "public.mime-type": string
@@ -49,6 +53,9 @@ jsonSchema:
     CFBundleSupportedPlatforms: string[] # required for uploading .pkg to appstore
     CFBundleDevelopmentRegion?: string
     CFBundleLocalizations?: string[]
+    CFBundleAllowMixedLocalizations?: bool
+    CFBundleURLTypes?: URLType[]
+    LSApplicationQueriesSchemes?: string[]
     # Xcode generates this key automatically when you build a bundle and you should not change it manually. The value for this key is currently 6.0.
     # see: https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html#//apple_ref/doc/uid/20001431-102088
     CFBundleInfoDictionaryVersion: string  
@@ -83,6 +90,12 @@ jsonSchema:
     NSBluetoothPeripheralUsageDescription?: string
     NSSpeechRecognitionUsageDescription?: string
     NSLocalNetworkUsageDescription?: string
+    NSAppleEventsUsageDescription?: string
+    NSDesktopFolderUsageDescription?: string
+    NSDocumentsFolderUsageDescription?: string
+    NSDownloadsFolderUsageDescription?: string
+    NSNetworkVolumesUsageDescription?: string
+    NSRemovableVolumesUsageDescription?: string
     NSCameraReactionEffectEnabled?: bool
     # App Behavior
     LSUIElement?: bool
@@ -94,6 +107,8 @@ jsonSchema:
     CSResourcesFileMapped?: bool
     # User Interface
     NSRequiresAquaSystemAppearance?: bool
+    NSPrincipalClass?: string
+    NSSupportsAutomaticGraphicsSwitching?: bool
     NSAccentColorName?: string
     NSSupportsLiveActivities?: bool
     # Help

@@ -33,6 +33,11 @@ type TagSpec* = ref object
   # mime*: string
   exts*: seq[string]
 
+type URLType* = ref object
+  name*: string
+  schemes*: seq[string]
+  iconFile*: string
+
 type ExportedTypeDeclaration* = ref object
   identifier*: string
   referenceURL*: string
@@ -55,6 +60,8 @@ type MetaInfo* = ref object
   appId*: string
   bundleIdentifier*: string
   fileAssociations*: seq[DocumentType]
+  urlTypes*: seq[URLType]
+  LSApplicationQueriesSchemes*: seq[string]
   maintainer*: string # deb Maintainer
   homepage*: string # deb and exe Homepage
   linuxCategories*: seq[string]
@@ -71,6 +78,9 @@ type MetaInfo* = ref object
   useZopfli*: bool
   CFBundleDevelopmentRegion*: string
   CFBundleLocalizations*: seq[string]
+  CFBundleAllowMixedLocalizations*: bool
+  NSPrincipalClass*: string
+  NSSupportsAutomaticGraphicsSwitching*: bool
   # macOS Info.plist privacy and app configuration keys
   NSCameraUsageDescription*: string
   NSMicrophoneUsageDescription*: string
@@ -86,6 +96,12 @@ type MetaInfo* = ref object
   NSBluetoothPeripheralUsageDescription*: string
   NSSpeechRecognitionUsageDescription*: string
   NSLocalNetworkUsageDescription*: string
+  NSAppleEventsUsageDescription*: string
+  NSDesktopFolderUsageDescription*: string
+  NSDocumentsFolderUsageDescription*: string
+  NSDownloadsFolderUsageDescription*: string
+  NSNetworkVolumesUsageDescription*: string
+  NSRemovableVolumesUsageDescription*: string
   NSCameraReactionEffectEnabled*: bool
   LSUIElement*: bool
   LSBackgroundOnly*: bool
