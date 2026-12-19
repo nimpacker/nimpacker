@@ -16,6 +16,7 @@ Common options:
 - `--release` performs a release build instead of a debug build.
 - `--arch <architecture>` selects `amd64` (or `x86_64`), `arm64`, or `universal` on macOS. By default, NimPacker builds for the host CPU.
 - `--post-build <path>` selects a NimScript file to run after building. The default is `nimpacker/post_build.nims`.
+- `--meta <path>` selects an alternate metadata file instead of `nimpacker/meta.nims`.
 - Additional arguments are forwarded to the Nim compiler as flags.
 
 Example:
@@ -40,7 +41,7 @@ This runs the package through Nimble for the selected host target.
 nimpacker pack --target <windows|linux|macos> [options]
 ```
 
-The pack command performs a build and then creates a platform package. It accepts the same icon, release, architecture, and post-build options as `build`.
+The pack command performs a build and then creates a platform package. It accepts the same icon, release, architecture, post-build, and metadata options as `build`.
 
 ```sh
 nimpacker pack --target windows --icon data/logo.png --release

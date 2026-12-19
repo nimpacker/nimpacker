@@ -804,11 +804,13 @@ proc postScript(post_build: string, target: string, release: bool, flags:seq[str
 
 proc build(target: string, icon = "logo.png",
     post_build = "nimpacker" / "post_build.nims",
-    release = false, format = "", arch = "", flags: seq[string]): int =
+    release = false, format = "", arch = "", flags: seq[string],
+    meta = ""): int =
   ## Build the application for the specified target platform.
   ## --target: Target platform. Options: macos (builds .app bundle), windows (builds .exe), linux (builds .deb)
   ## --format: (linux only) Package format to build. Options: deb (default)
-  let metaInfo = getMetaInfo()
+  let metaPath = if meta.len > 0: meta else: DefaultMetaPath
+  let metaInfo = getMetaInfo(metaPath)
   let pkgInfo = getPkgInfo()
   let productName = metaInfo.productName
   let name = if productName.len > 0: productName else: pkgInfo.name
@@ -888,11 +890,13 @@ proc packMacos(release:bool, metaInfo: MetaInfo, suffix: string) =
 
 proc pack(target: string, icon = "logo.png",
     post_build =  "nimpacker" / "post_build.nims",
-    release = false, format = "", arch = "", flags: seq[string]): int =
+    release = false, format = "", arch = "", flags: seq[string],
+    meta = ""): int =
   ## Pack the application for the specified target platform.
   ## --target: Target platform. Options: macos (packages .dmg), windows (packages InnoSetup installer), linux (packages .deb or .AppImage)
   ## --format: (linux only) Package format to pack. Options: deb (default), appimage
-  let metaInfo = getMetaInfo()
+  let metaPath = if meta.len > 0: meta else: DefaultMetaPath
+  let metaInfo = getMetaInfo(metaPath)
   let pkgInfo = getPkgInfo()
   let productName = metaInfo.productName
   let name = if productName.len > 0: productName else: pkgInfo.name
