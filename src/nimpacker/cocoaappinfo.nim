@@ -47,6 +47,8 @@ jsonSchema:
     LSApplicationCategoryType?: string # required for uploading .pkg to appstore
     ITSAppUsesNonExemptEncryption?: bool # required for uploading .pkg to appstore
     CFBundleSupportedPlatforms: string[] # required for uploading .pkg to appstore
+    CFBundleDevelopmentRegion?: string
+    CFBundleLocalizations?: string[]
     # Xcode generates this key automatically when you build a bundle and you should not change it manually. The value for this key is currently 6.0.
     # see: https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html#//apple_ref/doc/uid/20001431-102088
     CFBundleInfoDictionaryVersion: string  
@@ -80,6 +82,7 @@ jsonSchema:
     NSBluetoothAlwaysUsageDescription?: string
     NSBluetoothPeripheralUsageDescription?: string
     NSSpeechRecognitionUsageDescription?: string
+    NSLocalNetworkUsageDescription?: string
     NSCameraReactionEffectEnabled?: bool
     # App Behavior
     LSUIElement?: bool

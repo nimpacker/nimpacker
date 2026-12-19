@@ -16,6 +16,8 @@ addVariable(myImpl, bundleIdentifier, string)
 addVariable(myImpl, appUsesNonExemptEncryption, bool)
 addVariable(myImpl, supportedPlatforms, seq[string])
 addVariable(myImpl, minimumSystemVersion, string)
+addVariable(myImpl, CFBundleDevelopmentRegion, string)
+addVariable(myImpl, CFBundleLocalizations, seq[string])
 addVariable(myImpl, copyright, string)
 addVariable(myImpl, useZopfli, bool)
 
@@ -48,6 +50,7 @@ addVariable(myImpl, NSAppleMusicUsageDescription, string)
 addVariable(myImpl, NSBluetoothAlwaysUsageDescription, string)
 addVariable(myImpl, NSBluetoothPeripheralUsageDescription, string)
 addVariable(myImpl, NSSpeechRecognitionUsageDescription, string)
+addVariable(myImpl, NSLocalNetworkUsageDescription, string)
 addVariable(myImpl, NSCameraReactionEffectEnabled, bool)
 # App Behavior
 addVariable(myImpl, LSUIElement, bool)
@@ -130,6 +133,8 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     let appUsesNonExemptEncryption = intr.getGlobalVariable[:bool]("appUsesNonExemptEncryption")
     let supportedPlatforms = intr.getGlobalVariable[:seq[string]]("supportedPlatforms")
     let minimumSystemVersion = intr.getGlobalVariable[:string]("minimumSystemVersion")
+    let cfBundleDevelopmentRegion = intr.getGlobalVariable[:string]("CFBundleDevelopmentRegion")
+    let cfBundleLocalizations = intr.getGlobalVariable[:seq[string]]("CFBundleLocalizations")
     let copyright = intr.getGlobalVariable[:string]("copyright")
     let useZopfli = intr.getGlobalVariable[:bool]("useZopfli")
     result.productName = productName
@@ -150,6 +155,8 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     result.supportedPlatforms = if supportedPlatforms.len > 0: supportedPlatforms else: @["MacOSX"]
     result.copyright = copyright
     result.minimumSystemVersion = minimumSystemVersion
+    result.CFBundleDevelopmentRegion = cfBundleDevelopmentRegion
+    result.CFBundleLocalizations = cfBundleLocalizations
     result.useZopfli = useZopfli
     # Privacy - Camera/Microphone
     result.NSCameraUsageDescription = intr.getGlobalVariable[:string]("NSCameraUsageDescription")
@@ -169,6 +176,7 @@ proc getMetaInfo*(metaPath = DefaultMetaPath): MetaInfo =
     result.NSBluetoothAlwaysUsageDescription = intr.getGlobalVariable[:string]("NSBluetoothAlwaysUsageDescription")
     result.NSBluetoothPeripheralUsageDescription = intr.getGlobalVariable[:string]("NSBluetoothPeripheralUsageDescription")
     result.NSSpeechRecognitionUsageDescription = intr.getGlobalVariable[:string]("NSSpeechRecognitionUsageDescription")
+    result.NSLocalNetworkUsageDescription = intr.getGlobalVariable[:string]("NSLocalNetworkUsageDescription")
     result.NSCameraReactionEffectEnabled = intr.getGlobalVariable[:bool]("NSCameraReactionEffectEnabled")
     # App Behavior
     result.LSUIElement = intr.getGlobalVariable[:bool]("LSUIElement")

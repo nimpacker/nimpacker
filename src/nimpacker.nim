@@ -285,6 +285,8 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
     CFBundleIdentifier = if metaInfo.bundleIdentifier.len > 0: some(metaInfo.bundleIdentifier) else: none(string),
     ITSAppUsesNonExemptEncryption = some(metaInfo.appUsesNonExemptEncryption),
     CFBundleSupportedPlatforms = metaInfo.supportedPlatforms,
+    CFBundleDevelopmentRegion = if metaInfo.CFBundleDevelopmentRegion.len > 0: some(metaInfo.CFBundleDevelopmentRegion) else: none(string),
+    CFBundleLocalizations = if metaInfo.CFBundleLocalizations.len > 0: some(metaInfo.CFBundleLocalizations) else: none(seq[string]),
     LSMinimumSystemVersion = if metaInfo.minimumSystemVersion.len > 0: some(metaInfo.minimumSystemVersion) else: none(string),
     NSAppTransportSecurity = sec,
     CFBundleInfoDictionaryVersion = CFBundleInfoDictionaryVersion,
@@ -311,6 +313,7 @@ proc createMacosApp(app_logo: string, release = false, metaInfo: MetaInfo = defa
     NSBluetoothAlwaysUsageDescription = if metaInfo.NSBluetoothAlwaysUsageDescription.len > 0: some(metaInfo.NSBluetoothAlwaysUsageDescription) else: none(string),
     NSBluetoothPeripheralUsageDescription = if metaInfo.NSBluetoothPeripheralUsageDescription.len > 0: some(metaInfo.NSBluetoothPeripheralUsageDescription) else: none(string),
     NSSpeechRecognitionUsageDescription = if metaInfo.NSSpeechRecognitionUsageDescription.len > 0: some(metaInfo.NSSpeechRecognitionUsageDescription) else: none(string),
+    NSLocalNetworkUsageDescription = if metaInfo.NSLocalNetworkUsageDescription.len > 0: some(metaInfo.NSLocalNetworkUsageDescription) else: none(string),
     NSCameraReactionEffectEnabled = some(metaInfo.NSCameraReactionEffectEnabled),
     # App Behavior
     LSUIElement = some(metaInfo.LSUIElement),

@@ -69,6 +69,8 @@ type MetaInfo* = ref object
   copyright*: string
   minimumSystemVersion*: string
   useZopfli*: bool
+  CFBundleDevelopmentRegion*: string
+  CFBundleLocalizations*: seq[string]
   # macOS Info.plist privacy and app configuration keys
   NSCameraUsageDescription*: string
   NSMicrophoneUsageDescription*: string
@@ -83,6 +85,7 @@ type MetaInfo* = ref object
   NSBluetoothAlwaysUsageDescription*: string
   NSBluetoothPeripheralUsageDescription*: string
   NSSpeechRecognitionUsageDescription*: string
+  NSLocalNetworkUsageDescription*: string
   NSCameraReactionEffectEnabled*: bool
   LSUIElement*: bool
   LSBackgroundOnly*: bool

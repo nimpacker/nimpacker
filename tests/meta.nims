@@ -1,5 +1,9 @@
 
 productName = "NimPacker"
+bundleIdentifier = "com.example.nimpacker"
+CFBundleDevelopmentRegion = "en"
+CFBundleLocalizations = @["en", "zh-Hans"]
+NSLocalNetworkUsageDescription = "Nimpacker test local network usage."
 
 fileAssociations = @[
     DocumentType(
