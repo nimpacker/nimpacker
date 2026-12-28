@@ -1,6 +1,5 @@
 
 import jsonschema
-import json
 
 jsonSchema:
   PackageInfoSchema:

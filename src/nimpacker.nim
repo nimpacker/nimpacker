@@ -1,4 +1,4 @@
-import std/[os, json, tables, osproc, strutils, sequtils, strformat, oids, options, distros, parseopt, algorithm]
+import std/[os, json, tables, osproc, strutils, sequtils, strformat, oids, options, distros, algorithm]
 import cligen
 import plists
 import icon
