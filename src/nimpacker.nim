@@ -43,6 +43,10 @@ proc getBinaryDir(binPath: string): string =
   let (dir, _) = splitPath(binPath)
   result = dir
 
+proc stripExeSuffix(binPath: string): string =
+  ## nimble dump on Windows reports bin entries with a .exe suffix.
+  if binPath.endsWith(".exe"): binPath[0 ..< ^4] else: binPath
+
 proc moveAllBinaries(pkgInfo: PackageInfo, targetDir: string) =
   ## Move all binaries from the build to the target directory, preserving directory structure (Linux/macOS version)
   let pwd = getCurrentDir()
@@ -625,7 +629,7 @@ proc buildWindows(app_logo: string, release = false, metaInfo: MetaInfo, flags: 
     for binPath0 in pkgInfo.bin:
       # nimble dump on Windows reports bin WITH the .exe suffix;
       # strip it so we don't probe for "x.exe.exe"
-      let binPath = if binPath0.endsWith(".exe"): binPath0[0 ..< ^4] else: binPath0
+      let binPath = stripExeSuffix(binPath0)
       let binName = getBinaryName(binPath)
       let binDir = getBinaryDir(binPath)
 
@@ -650,7 +654,7 @@ proc buildWindows(app_logo: string, release = false, metaInfo: MetaInfo, flags: 
           createDir(dstDir)
 
         # Apply icon and manifest to the main binary (first one)
-        if icoPath.len > 0 and fileExists(icoPath) and binName == getBinaryName(pkgInfo.bin[0]):
+        if icoPath.len > 0 and fileExists(icoPath) and binPath == stripExeSuffix(pkgInfo.bin[0]):
           var options = {"icon": icoPath}.toTable()
           if metaInfo.runAsAdmin:
             let tempDir = getTempDir()

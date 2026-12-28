@@ -2,7 +2,7 @@ import os, std/distros
 
 # Package
 
-version       = "0.2.9"
+version       = "0.2.10"
 author        = "bung87"
 description   = "Build and packaging nimble binary package for Windows, macOS and Linux"
 license       = "MIT"
@@ -16,7 +16,7 @@ requires "nim >= 1.4.4"
 requires "plists"
 requires "cligen >= 1.6"
 requires "imageman"
-requires "zopflipng >= 0.1.6"
+requires "zopflipng >= 0.1.10"
 requires "rcedit"
 requires "icon >= 0.2.0"
 requires "jsonschema"
