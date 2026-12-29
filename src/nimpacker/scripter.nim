@@ -124,6 +124,110 @@ exportTo(myImpl, httpPatch)
 exportTo(myImpl, httpDelete)
 exportTo(myImpl, httpHead)
 
+const postScriptPrelude* = """
+import std/[os, json]
+
+const NIMPACKER_HTTP_EXE {.strdefine.} = ""
+const NIMPACKER_HTTP_DIR {.strdefine.} = ""
+
+var nimpackerHttpBridgeCounter = 0
+
+type NimpackerHttpResponse* = ref object
+  code*: int
+  body*: string
+  url*: string
+  headers*: seq[(string, string)]
+
+proc emptyHttpHeaders(): seq[(string, string)] = @[]
+
+proc nimpackerHttpBridgeRequest(verb, url: string, headers: seq[(string, string)], body: string, timeout: float32): NimpackerHttpResponse =
+  inc nimpackerHttpBridgeCounter
+  let dir = NIMPACKER_HTTP_DIR / $nimpackerHttpBridgeCounter
+  mkDir dir
+  defer: rmDir dir
+  let bodyPath = dir / "req.body"
+  writeFile(bodyPath, body)
+  var hdrArr = newJArray()
+  for (k, v) in headers:
+    hdrArr.add(%*[k, v])
+  let req = %* {
+    "verb": verb,
+    "url": url,
+    "headers": hdrArr,
+    "timeout": timeout,
+    "bodyFile": bodyPath,
+    "respBodyFile": dir / "resp.body",
+    "metaFile": dir / "meta.json",
+    "errorFile": dir / "error.txt"
+  }
+  writeFile(dir / "req.json", $req)
+  let (output, code) = gorgeEx(quoteShell(NIMPACKER_HTTP_EXE) & " __http " & quoteShell(dir))
+  if code != 0:
+    let errFile = dir / "error.txt"
+    let errMsg = if fileExists(errFile): readFile(errFile) else: output
+    raise newException(IOError, "HTTP " & verb & " " & url & " failed: " & errMsg)
+  let meta = parseJson(readFile(dir / "meta.json"))
+  var respHeaders: seq[(string, string)] = @[]
+  for item in meta["headers"]:
+    respHeaders.add((item[0].getStr, item[1].getStr))
+  result = NimpackerHttpResponse(
+    code: meta["code"].getInt,
+    url: meta["url"].getStr,
+    body: readFile(dir / "resp.body"),
+    headers: respHeaders
+  )
+
+proc httpFetch(url: string, headers: seq[(string, string)] = @[]): string =
+  nimpackerHttpBridgeRequest("GET", url, headers, "", 60).body
+
+proc httpGet(url: string, headers: seq[(string, string)] = @[], timeout: float32 = 60): NimpackerHttpResponse =
+  nimpackerHttpBridgeRequest("GET", url, headers, "", timeout)
+
+proc httpPost(url: string, headers: seq[(string, string)] = @[], body: string = "", timeout: float32 = 60): NimpackerHttpResponse =
+  nimpackerHttpBridgeRequest("POST", url, headers, body, timeout)
+
+proc httpPut(url: string, headers: seq[(string, string)] = @[], body: string = "", timeout: float32 = 60): NimpackerHttpResponse =
+  nimpackerHttpBridgeRequest("PUT", url, headers, body, timeout)
+
+proc httpPatch(url: string, headers: seq[(string, string)] = @[], body: string = "", timeout: float32 = 60): NimpackerHttpResponse =
+  nimpackerHttpBridgeRequest("PATCH", url, headers, body, timeout)
+
+proc httpDelete(url: string, headers: seq[(string, string)] = @[], timeout: float32 = 60): NimpackerHttpResponse =
+  nimpackerHttpBridgeRequest("DELETE", url, headers, "", timeout)
+
+proc httpHead(url: string, headers: seq[(string, string)] = @[], timeout: float32 = 60): NimpackerHttpResponse =
+  nimpackerHttpBridgeRequest("HEAD", url, headers, "", timeout)
+"""
+
+proc runHttpBridge*(dir: string) =
+  let req = parseJson(readFile(dir / "req.json"))
+  let url = req["url"].getStr
+  let timeout = req["timeout"].getFloat.float32
+  var headers: seq[(string, string)] = @[]
+  for item in req["headers"]:
+    headers.add((item[0].getStr, item[1].getStr))
+  let bodyFile = req["bodyFile"].getStr
+  let body = if fileExists(bodyFile): readFile(bodyFile) else: ""
+  try:
+    var resp: Response
+    case req["verb"].getStr
+    of "GET": resp = httpGet(url, headers, timeout)
+    of "POST": resp = httpPost(url, headers, body, timeout)
+    of "PUT": resp = httpPut(url, headers, body, timeout)
+    of "PATCH": resp = httpPatch(url, headers, body, timeout)
+    of "DELETE": resp = httpDelete(url, headers, timeout)
+    of "HEAD": resp = httpHead(url, headers, timeout)
+    else: raise newException(ValueError, "unsupported HTTP method: " & req["verb"].getStr)
+    writeFile(req["respBodyFile"].getStr, resp.body)
+    var hdrArr = newJArray()
+    for (k, v) in resp.headers:
+      hdrArr.add(%*[k, v])
+    let meta = %* {"code": resp.code, "url": resp.url, "headers": hdrArr}
+    writeFile(req["metaFile"].getStr, $meta)
+  except CatchableError as e:
+    writeFile(req["errorFile"].getStr, e.msg)
+    quit(1)
+
 addVmops(myImpl)
 
 const

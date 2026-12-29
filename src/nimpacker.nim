@@ -796,13 +796,27 @@ proc packLinux(release:bool, icon: string) =
 
 proc postScript(post_build: string, target: string, release: bool, flags:seq[string], appDir:string, format = "") =
   if post_build.len > 0 and fileExists(post_build):
-    var pre = fmt"""nim e --hints:off -d:APP_DIR="{appDir}" {flags.join(" ")} """
+    let cacheDir = getCurrentDir() / CACHE_DIR_NAME
+    if not dirExists(cacheDir):
+      createDir cacheDir
+    let bridgeDir = cacheDir / "http_bridge"
+    if dirExists(bridgeDir):
+      removeDir(bridgeDir)
+    let wrapperPath = post_build.absolutePath.parentDir / "nimpackerPostBuildWrapper" & $getCurrentProcessId() & ".nims"
+    let absPostBuild = post_build.absolutePath.replace("\\", "/").replace("\"", "\\\"")
+    writeFile(wrapperPath, postScriptPrelude & "\ninclude \"" & absPostBuild & "\"\n")
+    let nimpackerExe = getAppFilename().replace("\\", "/").replace("\"", "\\\"")
+    var pre = fmt"""nim e --hints:off -d:APP_DIR="{appDir}" -d:NIMPACKER_HTTP_EXE="{nimpackerExe}" -d:NIMPACKER_HTTP_DIR="{bridgeDir}" {flags.join(" ")} """
     if format.len > 0:
       pre.add fmt""" -d:APP_FORMAT="{format}" """
-    let cmd = pre & post_build
+    let cmd = pre & quoteShell(wrapperPath)
     debugEcho cmd
     let (output, exitCode) = execCmdEx(cmd, options = {poUsePath, poStdErrToStdOut})
+    if fileExists(wrapperPath):
+      removeFile(wrapperPath)
     debugEcho output
+    if dirExists(bridgeDir):
+      removeDir(bridgeDir)
     if exitCode != 0:
       quit("post-build script failed (exit code " & $exitCode & "):\n" & output)
 
@@ -1000,4 +1014,10 @@ proc install(pkg: string) =
     debugEcho output
     quit(exitCode)
 
-dispatchMulti([build], [run], [pack], [install])
+let cliParams = commandLineParams()
+if cliParams.len > 0 and cliParams[0] == "__http":
+  if cliParams.len < 2:
+    quit("missing HTTP bridge directory")
+  runHttpBridge(cliParams[1])
+else:
+  dispatchMulti([build], [run], [pack], [install])

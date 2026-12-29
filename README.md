@@ -169,3 +169,23 @@ maintainer = "Debian QA Group <packages@qa.DEBIAN.org>" # deb Maintainer
 homepage = "https://nim-lang.org" # deb and exe Homepage
 linuxCategories = @["Utility"]
 ```
+
+### Built-in HTTP helpers in `meta.nims`
+
+`meta.nims` runs in NimPacker's embedded NimScript VM, which exports HTTP functions backed by [puppy](https://github.com/planety/puppy) plus a few helpers. They can be called directly without importing anything:
+
+- `httpFetch(url, headers = @[]): string` — returns the response body string.
+- `httpGet`, `httpDelete`, `httpHead` — `(url: string, headers: seq[(string, string)] = @[], timeout: float32 = 60): Response`
+- `httpPost`, `httpPut`, `httpPatch` — `(url: string, headers: seq[(string, string)] = @[], body: sink string = "", timeout: float32 = 60): Response`
+- `emptyHttpHeaders()` — returns an empty `HttpHeaders` value.
+- `writeFile(name, content: string)` — writes text or binary content to a file.
+
+`Response` (from `puppy`) and `HttpHeaders` (from `webby`) are also exported as types to `meta.nims`. `Response` exposes `code: int`, `body: string`, `headers`, and `url`.
+
+```nim
+let resp = httpGet("https://example.com/drivers/chromedriver.zip", timeout = 120)
+if resp.code == 200:
+  writeFile("chromedriver.zip", resp.body)
+```
+
+Note: `post_build.nims` is executed by the external `nim e` interpreter rather than the embedded VM. The same `httpFetch` / `httpGet` / `httpPost` / `httpPut` / `httpPatch` / `httpDelete` / `httpHead` and `emptyHttpHeaders` helpers are injected there too with the same parameters, returning an object with `code`, `body`, `headers`, and `url`. Standard `writeFile(name, content)` is also available there for saving binary or text bodies. Because `nim e`'s compile-time VM cannot call `puppy`'s native C/Objective-C backend directly (`import puppy` fails there), these helpers forward each request to the `nimpacker` binary, which performs the HTTP call natively.
